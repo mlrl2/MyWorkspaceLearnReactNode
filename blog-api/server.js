@@ -122,7 +122,43 @@ app.delete("/mensagens/:id", async (req, res) => {
     }
 });
 
+//Editing
+app.put("/mensagens/:id", async (req, res) => {
+    const { id } = req.params;
+    const { mensagem } = req.body;
 
+    if (!mensagem) {
+        return res.status(400).json({
+            erro: "Mensagem obrigatória"
+        });
+    }
+
+    try {
+        const pool = await sql.connect(config);
+
+        const resultado = await pool.request()
+            .input("Id", sql.Int, id)
+            .input("Mensagem", sql.VarChar(1000), mensagem)
+            .query(`
+                UPDATE dbo.Mensagens
+                SET Mensagem = @Mensagem
+                WHERE Id = @Id
+            `);
+
+        return res.status(200).json({
+            sucesso: true,
+            mensagem: "Mensagem editada"
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        return res.status(500).json({
+            erro: "Erro ao editar mensagem"
+        });
+    }
+});
 
 app.listen(3000, () => {
     console.log("Servidor rodando na porta 3000");

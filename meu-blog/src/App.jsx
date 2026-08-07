@@ -6,8 +6,15 @@ function App() {
 
   const [email,setEmail] = useState("");
   const [mensagem, setMensagem] = useState("");
-  const [mensagens, setMensagens] = useState([]);
   
+  const [mensagens, setMensagens] = useState([]);
+  const [paginaAtual, setPaginaAtual] = useState(1);
+
+
+  const [mensagensCarregadas, setMensagensCarregadas] = useState(false);
+  
+  const mensagensPorPagina = 10;
+
   const emailValido = 
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -55,6 +62,7 @@ function App() {
 }
 };
 
+//Reading
 
 const carregarMensagens = async () => {
 
@@ -75,7 +83,7 @@ const carregarMensagens = async () => {
   }
 };
 
-
+//Deleting
 const deleteMessage = async (id) => {
   try {
   await axios.delete(
@@ -93,9 +101,44 @@ const deleteMessage = async (id) => {
 }
 };
 
-console.log("mensagens:");
-console.log(mensagens);
+//Editing
 
+const editmensagem = async (id) => {
+  const novaMensagem = prompt("Digite a nova mensagem:");
+
+  if (!novaMensagem) {
+    alert("Mensagem não pode ser vazia");
+    return;
+  }
+
+  try {
+    await axios.put(
+      `http://localhost:3000/mensagens/${id}`,
+      {
+        mensagem: novaMensagem
+      }
+    );
+
+    alert("Mensagem editada!");
+    await carregarMensagens();
+
+  } catch (error) {
+
+    console.error(error);
+
+    alert("Erro ao editar mensagem");
+  }
+};
+const indiceUltimaMensagem = paginaAtual * mensagensPorPagina;
+const indicePrimeiraMensagem = indiceUltimaMensagem - mensagensPorPagina;
+
+const mensagensDaPagina = mensagens.slice(
+  indicePrimeiraMensagem,
+  indiceUltimaMensagem
+);
+
+const totalPaginas = Math.ceil(mensagens.length / mensagensPorPagina);
+//Rendering
   return (
     <div style={{ maxWidth: "600px", margin: "0 auto" }}>
       <h1>Olá visitante!</h1>
@@ -145,7 +188,7 @@ console.log(mensagens);
       <h2>Mensagens enviadas</h2>
 
       {
-      mensagens.map((item) => (
+      mensagensDaPagina.map((item) => (
 
         <div
           key={item.Id}
@@ -166,13 +209,39 @@ console.log(mensagens);
           >
             Excluir
           </button>
+          
+          <button
+            onClick={() => editmensagem(item.Id)}
+          >
+            Editar
+          </button>
 
         </div>
+        
 
       ))
     }
-      
-    </div>
+     <div style={{ marginTop: "20px" }}>
+      <button
+        onClick={() => setPaginaAtual(paginaAtual - 1)}
+        disabled={paginaAtual === 1}
+      >
+        Anterior
+      </button>
+
+      <span style={{ margin: "0 10px" }}>
+        Página {paginaAtual} de {totalPaginas}
+      </span>
+
+      <button
+        onClick={() => setPaginaAtual(paginaAtual + 1)}
+        disabled={paginaAtual === totalPaginas}
+      >
+        Próxima
+      </button>
+    </div> 
+  </div>
+
   )
 }
 
