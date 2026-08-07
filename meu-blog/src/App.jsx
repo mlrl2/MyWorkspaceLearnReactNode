@@ -1,19 +1,23 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { useEffect, useState } from 'react'
 import './App.css'
 import axios from 'axios'
 
 function App() {
 
   const [email,setEmail] = useState("");
+  const [mensagem, setMensagem] = useState("");
+  const [mensagens, setMensagens] = useState([]);
+  
   const emailValido = 
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  ``
-  const [mensagem,setmensagem]= useState("");
-  const handleSubmit = async () => {
 
+  useEffect(() => {
+
+    carregarMensagens();
+
+  }, []);
+
+  const handleSubmit = async () => {
   if (!email.trim()) {
     alert("Digite seu email");
     return;
@@ -23,9 +27,6 @@ function App() {
     alert("Digite sua mensagem");
     return;
   }
-
-  const emailValido =
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   if (!emailValido) {
     alert("Digite um email válido");
@@ -43,7 +44,7 @@ function App() {
   );
 
   alert("Mensagem enviada!");
-
+  await carregarMensagens();
   console.log(response.data);
 
 } catch (error) {
@@ -53,6 +54,47 @@ function App() {
   alert("Erro ao enviar");
 }
 };
+
+
+const carregarMensagens = async () => {
+
+  try {
+
+    const response = await axios.get(
+      "http://localhost:3000/mensagens"
+    );
+
+    console.log(response.data);
+
+    setMensagens(response.data);
+
+  } catch (error) {
+
+    console.error(error);
+
+  }
+};
+
+
+const deleteMessage = async (id) => {
+  try {
+  await axios.delete(
+    `http://localhost:3000/mensagens/${id}`
+  );
+  
+  alert("Mensagem excluída!");
+  await carregarMensagens();
+
+} catch (error) {
+
+  console.error(error);
+
+  alert("Erro ao excluir");
+}
+};
+
+console.log("mensagens:");
+console.log(mensagens);
 
   return (
     <div style={{ maxWidth: "600px", margin: "0 auto" }}>
@@ -86,7 +128,7 @@ function App() {
           placeholder="Digite sua mensagem"
           maxLength="1000"
           value={mensagem}
-          onChange={(e) => setmensagem(e.target.value)}
+          onChange={(e) => setMensagem(e.target.value)}
 
         />
         <p>
@@ -94,12 +136,42 @@ function App() {
         </p>
       </div>
 
-      <br />
       <button onClick={handleSubmit}>
-          Enviar     
+        Enviar
       </button>
-      
+      <hr />
+            <br />
 
+      <h2>Mensagens enviadas</h2>
+
+      {
+      mensagens.map((item) => (
+
+        <div
+          key={item.Id}
+          style={{
+            border: "1px solid #ccc",
+            padding: "10px",
+            marginBottom: "10px",
+            borderRadius: "8px"
+          }}
+        >
+
+          <h4>{item.Email}</h4>
+
+          <p>{item.Mensagem}</p>
+
+          <button
+            onClick={() => deleteMessage(item.Id)}
+          >
+            Excluir
+          </button>
+
+        </div>
+
+      ))
+    }
+      
     </div>
   )
 }
